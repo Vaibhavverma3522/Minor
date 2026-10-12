@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Log in or Join | SPOTT</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/login.css" />
+    <script defer src="js/layout.js"></script>
+    <script defer src="js/login.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="card form-card login-card">
+        <header class="login-header">
+          <h1 id="form-title">Welcome to SPOTT</h1>
+          <p class="muted" id="form-intro">Log in to manage your parking.</p>
+        </header>
+        <form action="#" method="post" id="account-form">
+          <div class="input-group registration-field" hidden>
+            <label for="name">Your name</label
+            ><input id="name" name="name" autocomplete="name" />
+          </div>
+          <div class="input-group registration-field" hidden>
+            <label for="phone">Phone</label
+            ><input id="phone" name="phone" type="tel" autocomplete="tel" />
+          </div>
+          <div class="input-group registration-field" hidden>
+            <label class="checkbox-label" for="register-host"><input id="register-host" name="host" type="checkbox" /> I want to list parking too</label>
+          </div>
+          <div class="input-group">
+            <label for="email">Email address</label
+            ><input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+          <div class="input-group">
+            <label for="password">Password</label
+            ><input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <div class="form-actions login-only">
+            <label class="remember-me"
+              ><input type="checkbox" name="remember" /> Remember me</label
+            ><a href="mailto:hello@spott.example?subject=Password%20help"
+              >Forgot password?</a
+            >
+          </div>
+          <button
+            class="btn btn-primary full-width"
+            id="submit-label"
+            type="submit"
+          >
+            Log In
+          </button>
+          <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="login-footer">
+          <span id="mode-prompt">New to SPOTT?</span>
+          <button class="text-button" id="mode-toggle" type="button">
+            Create an account
+          </button>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard | SPOTT</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/placeholder.css" />
+    <script defer src="js/layout.js"></script>
+    <script defer src="js/dashboard.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="dashboard-heading">
+        <div>
+          <h1>Your Dashboard</h1>
+          <p id="dashboard-message" class="muted" role="status" aria-live="polite">Loading your listings…</p>
+        </div>
+        <a class="btn btn-primary" href="add-location.html">List a Parking Spot</a>
+      </section>
+      <section id="listing-results" class="listing-results" aria-label="Your parking listings"></section>
+    </main>
+  </body>
+</html>

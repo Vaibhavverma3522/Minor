@@ -1,0 +1,25 @@
+/* SPOTT's original hero treatment, retained from the supplied frontend. */
+.center-text {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8vh 5vw 4vh;gap:40px;max-width:1500px;margin:auto;
+}
+.tag-text { font-family:"Archivo Black",sans-serif;flex:1;font-size:clamp(3rem,6vw,5rem);line-height:1;margin:0; }
+.explain { flex:1;max-width:600px;font-size:1.2rem;color:var(--text-secondary);line-height:1.6;padding:20px;margin:0; }
+.explain b { color:var(--text-primary); }
+.why { font-size:3rem;font-weight:bold; }
+.search {
+  display:flex;align-items:center;width:min(50%,750px);margin:0 auto 3rem;
+  background:rgba(42,42,42,.96);border:1px solid var(--border-color);
+  border-radius:50px;padding:6px;transition:border-color .2s,box-shadow .2s,width .2s;
+}
+.search:focus-within { border-color:var(--text-secondary);box-shadow:0 0 18px #aeaeae55;width:min(60%,850px); }
+.location-input { flex:1;min-width:0;background:transparent;border:0;border-radius:0;padding-left:20px;outline:none; }
+.submit { background:#fff;color:#121212;border:0;border-radius:40px;padding:12px 25px;font-weight:700;transition:background .2s,transform .1s; }
+.submit:hover { background:#ddd;transform:scale(.96); }
+.choose { padding:3rem 5vw 4rem;text-align:center; }
+.choose h2 { font-size:2rem;margin:0 0 1.5rem; }
+.choose-reason { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;max-width:1100px;margin:1.5rem auto 2rem; }
+.c1 { min-height:120px;display:grid;place-items:center;padding:1.4rem;border:1px solid var(--border-color);border-radius:18px;background:rgba(30,30,30,.88);color:var(--text-secondary);font-size:1.1rem;transition:transform .2s,box-shadow .2s; }
+.c1:hover { transform:translateY(-4px);box-shadow:0 12px 28px #0009; }
+@media(max-width:850px) { .center-text { flex-direction:column;text-align:center;padding:5rem 1.5rem 2rem;gap:1.5rem; }.explain { padding:10px; }.search { width:min(90%,750px); }.search:focus-within { width:min(94%,850px); } }
+@media(max-width:640px) { .tag-text { font-size:clamp(3rem,13vw,5rem); }.why { font-size:2rem; }.explain { font-size:1rem; }.choose-reason { grid-template-columns:repeat(2,minmax(0,1fr)); }.search { width:calc(100% - 2rem); }.submit { padding:11px 18px; } }

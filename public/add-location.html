@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>List a Parking Spot | SPOTT</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/add-location.css" />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <script defer src="vendor/leaflet/leaflet.js"></script>
+    <script defer src="js/layout.js"></script>
+    <script defer src="js/add-location.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="card form-card">
+        <header class="form-header">
+          <h1>Add a Parking Spot</h1>
+          <p>Share your available space with drivers.</p>
+        </header>
+        <p id="access-message" class="form-message" role="status" aria-live="polite"></p>
+        <button class="btn" id="become-host" type="button" hidden>Enable host mode</button>
+        <form action="#" method="post" id="addLocationForm" hidden>
+          <section class="form-section">
+            <h2>Spot details</h2>
+            <div class="input-group">
+              <label for="spot-name">Spot title</label>
+              <input id="spot-name" name="spot-name" placeholder="Secure downtown driveway" minlength="3" maxlength="100" required />
+            </div>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="spot-type">Property type</label>
+                <select id="spot-type" name="spot-type" required>
+                  <option value="" disabled selected>Select type</option>
+                  <option value="driveway">Private driveway</option>
+                  <option value="garage">Garage</option>
+                  <option value="commercial">Commercial lot</option>
+                  <option value="open-plot">Open plot</option>
+                  <option value="private-lot">Private lot</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="price">Price per hour (₹)</label>
+                <input id="price" name="price" type="number" min="1" max="50000" placeholder="50" required />
+              </div>
+              <div class="input-group">
+                <label for="capacity">Vehicle capacity</label>
+                <input id="capacity" name="capacity" type="number" min="1" max="500" value="1" required />
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h2>Location</h2>
+            <div class="input-group">
+              <label for="address">Street address</label>
+              <input id="address" name="address" autocomplete="street-address" required />
+            </div>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="city">City</label>
+                <input id="city" name="city" autocomplete="address-level2" value="Varanasi" required />
+              </div>
+              <div class="input-group">
+                <label for="pincode">PIN code</label>
+                <input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5,6}" required />
+              </div>
+            </div>
+            <p class="muted">Search your address or drag the map pin to set the exact location.</p>
+            <button class="btn" id="find-location" type="button">Find address on map</button>
+            <div id="host-map" class="host-map" role="application" aria-label="Drag the marker to set parking coordinates"></div>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="latitude">Latitude</label>
+                <input id="latitude" name="latitude" type="number" min="-90" max="90" step="any" value="25.3176" required />
+              </div>
+              <div class="input-group">
+                <label for="longitude">Longitude</label>
+                <input id="longitude" name="longitude" type="number" min="-180" max="180" step="any" value="83.0054" required />
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h2>Features & amenities</h2>
+            <div class="amenities-grid">
+              <label class="checkbox-label"><input type="checkbox" name="amenity" value="covered" /> Covered / indoor</label>
+              <label class="checkbox-label"><input type="checkbox" name="amenity" value="cctv" /> CCTV security</label>
+              <label class="checkbox-label"><input type="checkbox" name="amenity" value="ev" /> EV charging</label>
+              <label class="checkbox-label"><input type="checkbox" name="amenity" value="accessible" /> Accessible parking</label>
+            </div>
+          </section>
+          <section class="form-section">
+            <h2>Photos</h2>
+            <div class="input-group"><label for="photos">Parking area photos (up to 6, 3 MB each)</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></div>
+            <div id="photo-previews" class="photo-previews"></div>
+          </section>
+          <p class="muted">Your listing appears as pending until an admin approves it.</p>
+          <button class="btn btn-primary full-width" id="save-listing" type="submit">Save Spot</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

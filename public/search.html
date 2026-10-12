@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Find Parking | SPOTT</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/search.css" />
+    <script defer src="vendor/leaflet/leaflet.js"></script>
+    <script defer src="js/layout.js"></script>
+    <script defer src="js/search.js"></script>
+  </head>
+  <body>
+    <main class="page-shell search-shell">
+      <h1>Find Parking</h1>
+      <form id="parking-search" class="card search-filters">
+        <div class="search-fields">
+          <div><label for="destination">Where do you need to park?</label><input id="destination" name="q" type="search" required placeholder="Address or place" /></div>
+          <div><label for="search-date">Date</label><input id="search-date" name="date" type="date" required /></div>
+          <div><label for="start-time">From</label><input id="start-time" name="from" type="time" required /></div>
+          <div><label for="end-time">Until</label><input id="end-time" name="to" type="time" required /></div>
+          <div><label for="vehicle">Vehicle</label><select id="vehicle" name="vehicle"><option value="car">Car</option><option value="motorcycle">Motorcycle</option><option value="van">Van</option><option value="truck">Truck</option></select></div>
+          <div><label for="radius">Distance</label><select id="radius" name="radius"><option value="1000">1 km</option><option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option></select></div>
+        </div>
+        <details class="search-optional"><summary>More filters</summary><div class="search-fields filter-row">
+          <div><label for="min-price">Minimum total (₹)</label><input id="min-price" name="minPrice" type="number" min="0" placeholder="0" /></div>
+          <div><label for="max-price">Maximum total (₹)</label><input id="max-price" name="maxPrice" type="number" min="0" placeholder="Any" /></div>
+          <div><label for="sort">Sort by</label><select id="sort" name="sort"><option value="nearest">Nearest</option><option value="cheapest">Cheapest</option><option value="best-rated">Best rated</option></select></div>
+          <label class="checkbox-label"><input id="covered" type="checkbox" name="covered" value="true" /> Covered parking</label>
+        </div></details>
+        <div class="filter-actions"><p id="search-message" role="status" aria-live="polite" class="muted"></p><button type="submit" class="btn btn-primary">Search parking</button></div>
+      </form>
+      <div class="map-list-layout">
+        <section id="results-panel" aria-label="Parking results"><div id="results" class="results-list"></div></section>
+        <div id="map" role="application" aria-label="Map showing parking listings"></div>
+      </div>
+      <p class="map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </main>
+  </body>
+</html>
