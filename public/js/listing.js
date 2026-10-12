@@ -29,13 +29,15 @@ function renderListing(listing) {
   createText(details, 'p', listing.property_type, 'muted');
   createText(details, 'h1', listing.title);
   createText(details, 'p', `${listing.address}, ${listing.city} ${listing.pincode}`, 'listing-address');
-  createText(details, 'p', `★ ${Number(listing.rating_avg).toFixed(1)} · ${listing.rating_count} review(s) · Hosted by ${listing.host_name}`);
+  createText(details, 'p', `★ ${Number(listing.rating_avg).toFixed(1)} · ${listing.rating_count} parking review(s) · Hosted by ${listing.host_name} · Host ★ ${Number(listing.host_rating_avg).toFixed(1)} (${listing.host_rating_count} review(s))`);
   createText(details, 'h2', 'Parking details');
   createText(details, 'p', `${listing.capacity} vehicle spaces · ${listing.covered ? 'Covered' : 'Open'} · ${listing.surface} surface`);
   createText(details, 'p', `Vehicles: ${listing.vehicle_types.join(', ')}`);
-  createText(details, 'p', `₹${listing.hourly_price} per hour · Minimum ${listing.min_hours} hour(s) · Maximum ${listing.max_hours} hour(s)`);
+  createText(details, 'p', `₹${listing.hourly_price} per hour${listing.daily_price ? ` · ₹${listing.daily_price} per 24 hours` : ''} · Minimum ${listing.min_hours} hour(s) · Maximum ${listing.max_hours} hour(s)`);
   if (listing.rules) createText(details, 'p', `Rules: ${listing.rules}`);
   if (listing.entry_instructions) createText(details, 'p', `Entry: ${listing.entry_instructions}`);
+  const openHours = listing.availability_rules.map((rule) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][rule.weekday]} ${rule.start_time}–${rule.end_time}`).join(' · ');
+  createText(details, 'p', openHours ? `Available: ${openHours}` : 'Availability not provided.');
   const tags = document.createElement('div'); tags.className = 'listing-tags';
   for (const amenity of listing.amenities) createText(tags, 'span', amenity, 'listing-tag');
   details.append(tags);
@@ -45,26 +47,44 @@ function renderListing(listing) {
   L.marker([listing.lat, listing.lng]).addTo(map).bindPopup(listing.title).openPopup();
 }
 
-function renderReviews(reviews) {
+function renderReviews(reviews, hostReviews) {
   reviewPanel.replaceChildren();
-  if (!reviews.length) return createText(reviewPanel, 'p', 'No reviews yet.');
-  for (const review of reviews) {
-    const item = document.createElement('article'); item.className = 'review-item';
-    createText(item, 'strong', `★ ${review.rating}/5 · ${review.reviewer_name}`);
-    createText(item, 'p', review.comment || 'No written comment.');
-    createText(item, 'small', formatTime(review.created_at), 'muted');
-    reviewPanel.append(item);
+  for (const [heading, list] of [['Parking spot', reviews], ['Host', hostReviews]]) {
+    createText(reviewPanel, 'h3', heading);
+    if (!list.length) {
+      createText(reviewPanel, 'p', 'No reviews yet.', 'muted');
+      continue;
+    }
+    for (const review of list) {
+      const item = document.createElement('article'); item.className = 'review-item';
+      createText(item, 'strong', `★ ${review.rating}/5 · ${review.reviewer_name}`);
+      createText(item, 'p', review.comment || 'No written comment.');
+      createText(item, 'small', formatTime(review.created_at), 'muted');
+      reviewPanel.append(item);
+    }
   }
 }
 
 async function loadVehicles() {
-  const response = await fetch('/api/vehicles/mine');
-  if (!response.ok) return;
-  const result = await response.json();
-  for (const vehicle of result.data.vehicles) {
-    const option = document.createElement('option'); option.value = vehicle.id;
-    option.textContent = `${vehicle.label} · ${vehicle.type}${vehicle.registration_number ? ` · ${vehicle.registration_number}` : ''}`;
-    document.querySelector('#vehicle-select').append(option);
+  try {
+    const response = await fetch('/api/vehicles/mine');
+    if (response.status === 401) {
+      document.querySelector('.add-vehicle').hidden = true;
+      const prompt = document.createElement('p'); prompt.className = 'login-prompt';
+      prompt.append(document.createTextNode('Log in to add a vehicle and book this spot. '));
+      const link = document.createElement('a'); link.href = `login.html?next=${encodeURIComponent(`listing.html?id=${listingId}`)}`; link.textContent = 'Log in'; prompt.append(link);
+      quoteResult.replaceChildren(prompt);
+      return;
+    }
+    if (!response.ok) throw new Error('Could not load your saved vehicles.');
+    const result = await response.json();
+    for (const vehicle of result.data.vehicles) {
+      const option = document.createElement('option'); option.value = vehicle.id;
+      option.textContent = `${vehicle.label} · ${vehicle.type}${vehicle.registration_number ? ` · ${vehicle.registration_number}` : ''}`;
+      document.querySelector('#vehicle-select').append(option);
+    }
+  } catch (error) {
+    quoteResult.textContent = error.message || 'Could not load your saved vehicles.';
   }
 }
 
@@ -77,7 +97,7 @@ async function loadListing() {
     listingData = result.data.listing;
     document.title = `${listingData.title} | SPOTT`;
     renderListing(listingData);
-    renderReviews(listingData.reviews);
+    renderReviews(listingData.reviews, listingData.host_reviews);
     message.textContent = '';
     const start = new URLSearchParams(location.search).get('start');
     const end = new URLSearchParams(location.search).get('end');
@@ -95,7 +115,8 @@ async function loadListing() {
 quoteForm.addEventListener('submit', async (event) => {
   event.preventDefault(); quoteResult.replaceChildren();
   const start = toUtc(document.querySelector('#booking-date').value, document.querySelector('#booking-start').value);
-  const end = toUtc(document.querySelector('#booking-date').value, document.querySelector('#booking-end').value);
+  let end = toUtc(document.querySelector('#booking-date').value, document.querySelector('#booking-end').value);
+  if (Date.parse(end) <= Date.parse(start)) end = new Date(Date.parse(end) + 24 * 60 * 60_000).toISOString();
   quotePayload = { listingId, start, end, vehicleId: document.querySelector('#vehicle-select').value || null, vehiclesCount: 1 };
   try {
     const response = await fetch('/api/bookings/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(quotePayload) });

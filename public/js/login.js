@@ -46,7 +46,16 @@ form.addEventListener('submit', async (event) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not sign in.');
     const next = new URLSearchParams(location.search).get('next');
-    const safeNext = ['add-location.html', 'dashboard.html', 'index.html'].includes(next) ? next : '';
+    let safeNext = '';
+    if (next) {
+      try {
+        const destination = new URL(next, location.origin);
+        const page = destination.pathname.split('/').pop();
+        const allowedPage = ['add-location.html', 'admin.html', 'booking.html', 'bookings.html', 'dashboard.html', 'index.html'].includes(page);
+        const allowedListing = page === 'listing.html' && /^\d+$/.test(destination.searchParams.get('id') || '');
+        if (destination.origin === location.origin && (allowedPage || allowedListing)) safeNext = destination.pathname + destination.search + destination.hash;
+      } catch {}
+    }
     location.assign(safeNext || (result.data.user.roles.includes('host') ? 'dashboard.html' : 'index.html'));
   } catch (error) {
     message.textContent = error.message || 'Connection problem. Please try again.';

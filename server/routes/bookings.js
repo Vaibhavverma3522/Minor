@@ -26,8 +26,8 @@ function hasOpenHours(listing, start, end) {
 
 function verifyDriverVehicle(vehicleId, userId) {
   if (!vehicleId) return null;
-  const vehicle = db.prepare('SELECT id FROM vehicles WHERE id = ? AND owner_id = ?').get(vehicleId, userId);
-  return vehicle?.id || false;
+  const vehicle = db.prepare('SELECT id, type FROM vehicles WHERE id = ? AND owner_id = ?').get(vehicleId, userId);
+  return vehicle || false;
 }
 
 function quoteFor(userId, body) {
@@ -42,11 +42,13 @@ function quoteFor(userId, body) {
   if (listing.owner_id === userId) return { error: 'You cannot book your own listing.' };
   const vehicle = verifyDriverVehicle(body.vehicleId ? Number(body.vehicleId) : null, userId);
   if (vehicle === false) return { error: 'Choose one of your own vehicles.' };
+  if (!vehicle) return { error: 'Add and select one of your vehicles before booking.' };
+  if (!JSON.parse(listing.vehicle_types).includes(vehicle.type)) return { error: 'This listing does not support the selected vehicle type.' };
   if (!hasOpenHours(listing, window.start, window.end)) return { error: 'The requested time is outside this host’s availability.' };
   const remaining = getRemainingCapacity(listingId, window.start, window.end);
   if (count > remaining) return { error: `Only ${remaining} vehicle space(s) remain for that time.` };
   try {
-    return { listing, window, count, vehicleId: vehicle, remaining, price: calculatePrice(listing, window.start, window.end) };
+    return { listing, window, count, vehicleId: vehicle.id, remaining, price: calculatePrice(listing, window.start, window.end) };
   } catch (error) {
     return { error: error.message };
   }
@@ -89,22 +91,42 @@ router.get('/', (req, res) => {
   if (scope === 'host' && !req.user.roles.includes('host')) return res.status(403).json({ ok: false, error: 'Host access is required.' });
   const where = scope === 'host' ? 'l.owner_id = ?' : 'b.driver_id = ?';
   const bookings = db.prepare(`SELECT b.*, l.title AS listing_title, l.address, l.city, l.lat, l.lng,
-      l.entry_instructions, l.rules, u.name AS host_name
+      l.entry_instructions, l.rules, u.name AS host_name, d.name AS driver_name,
+      d.rating_avg AS driver_rating_avg, d.rating_count AS driver_rating_count
     FROM bookings b JOIN listings l ON l.id = b.listing_id JOIN users u ON u.id = l.owner_id
+      JOIN users d ON d.id = b.driver_id
     WHERE ${where} ORDER BY b.start_time`).all(req.user.id);
   res.json({ ok: true, data: { bookings } });
+});
+
+router.get('/host-summary', (req, res) => {
+  if (!req.user.roles.includes('host')) return res.status(403).json({ ok: false, error: 'Host access is required.' });
+  const now = new Date().toISOString();
+  const activity = db.prepare(`SELECT
+    SUM(CASE WHEN b.status = 'confirmed' AND b.start_time >= ? THEN 1 ELSE 0 END) AS upcoming_bookings,
+    SUM(CASE WHEN b.status = 'active' THEN 1 ELSE 0 END) AS active_bookings
+    FROM bookings b JOIN listings l ON l.id = b.listing_id WHERE l.owner_id = ?`).get(now, req.user.id);
+  const financials = db.prepare(`SELECT COALESCE(SUM(p.host_payout), 0) AS recorded_proceeds
+    FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN listings l ON l.id = b.listing_id
+    WHERE l.owner_id = ? AND p.status = 'paid'`).get(req.user.id);
+  const capacity = db.prepare("SELECT COALESCE(SUM(capacity), 0) AS approved_spaces FROM listings WHERE owner_id = ? AND status = 'approved'").get(req.user.id);
+  const hostRating = db.prepare('SELECT rating_avg, rating_count FROM users WHERE id = ?').get(req.user.id);
+  res.json({ ok: true, data: { ...activity, ...financials, ...capacity, host_rating_avg: hostRating.rating_avg, host_rating_count: hostRating.rating_count } });
 });
 
 router.get('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return res.status(404).json({ ok: false, error: 'Booking not found.' });
   const booking = db.prepare(`SELECT b.*, l.title AS listing_title, l.address, l.city, l.lat, l.lng,
-      l.entry_instructions, l.rules, l.owner_id, u.name AS host_name
-    FROM bookings b JOIN listings l ON l.id = b.listing_id JOIN users u ON u.id = l.owner_id WHERE b.id = ?`).get(id);
+      l.entry_instructions, l.rules, l.owner_id, u.name AS host_name,
+      u.rating_avg AS host_rating_avg, u.rating_count AS host_rating_count,
+      d.name AS driver_name, d.rating_avg AS driver_rating_avg, d.rating_count AS driver_rating_count
+    FROM bookings b JOIN listings l ON l.id = b.listing_id JOIN users u ON u.id = l.owner_id
+      JOIN users d ON d.id = b.driver_id WHERE b.id = ?`).get(id);
   if (!booking || (booking.driver_id !== req.user.id && booking.owner_id !== req.user.id)) return res.status(404).json({ ok: false, error: 'Booking not found.' });
   booking.session = db.prepare('SELECT * FROM parking_sessions WHERE booking_id = ?').get(id);
-  booking.reviews = db.prepare('SELECT reviewer_id, rating, comment FROM reviews WHERE booking_id = ?').all(id);
-  res.json({ ok: true, data: { booking } });
+  booking.reviews = db.prepare('SELECT reviewer_id, target_listing_id, target_user_id, rating, comment FROM reviews WHERE booking_id = ?').all(id);
+  res.json({ ok: true, data: { booking, viewer_id: req.user.id } });
 });
 
 router.post('/:id/cancel', (req, res) => {
@@ -113,10 +135,12 @@ router.post('/:id/cancel', (req, res) => {
   if (!booking || booking.status !== 'confirmed') return res.status(404).json({ ok: false, error: 'Confirmed booking not found.' });
   const refunded = Date.parse(booking.start_time) - Date.now() > 2 * 60 * 60 * 1000;
   const cancel = db.transaction(() => {
-    db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'").run(id);
+    const result = db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND driver_id = ? AND status = 'confirmed'").run(id, req.user.id);
+    if (result.changes !== 1) throw new Error('Booking status changed. Reload your booking and try again.');
     if (refunded) db.prepare("UPDATE payments SET status = 'refunded' WHERE booking_id = ? AND status = 'paid'").run(id);
   });
-  cancel.immediate();
+  try { cancel.immediate(); }
+  catch (error) { return res.status(409).json({ ok: false, error: error.message }); }
   res.json({ ok: true, data: { bookingId: id, refunded } });
 });
 
@@ -129,10 +153,14 @@ router.post('/:id/start', (req, res) => {
     return res.status(400).json({ ok: false, error: 'Parking can start from 15 minutes before the booking time.' });
   }
   const activate = db.transaction(() => {
-    db.prepare("UPDATE bookings SET status = 'active' WHERE id = ? AND status = 'confirmed'").run(id);
+    const current = db.prepare("SELECT start_time, end_time FROM bookings WHERE id = ? AND driver_id = ? AND status = 'confirmed'").get(id, req.user.id);
+    if (!current || Date.now() < Date.parse(current.start_time) - 15 * 60 * 1000 || Date.now() >= Date.parse(current.end_time)) throw new Error('Parking can start from 15 minutes before the booking time.');
+    const result = db.prepare("UPDATE bookings SET status = 'active' WHERE id = ? AND driver_id = ? AND status = 'confirmed'").run(id, req.user.id);
+    if (result.changes !== 1) throw new Error('Booking status changed. Reload your booking and try again.');
     db.prepare("UPDATE parking_sessions SET status = 'active', check_in = ? WHERE booking_id = ? AND status = 'scheduled'").run(new Date().toISOString(), id);
   });
-  activate.immediate();
+  try { activate.immediate(); }
+  catch (error) { return res.status(409).json({ ok: false, error: error.message }); }
   res.json({ ok: true, data: { bookingId: id, status: 'active' } });
 });
 
@@ -141,10 +169,12 @@ router.post('/:id/end', (req, res) => {
   const booking = db.prepare("SELECT * FROM bookings WHERE id = ? AND driver_id = ? AND status = 'active'").get(id, req.user.id);
   if (!booking) return res.status(404).json({ ok: false, error: 'Active booking not found.' });
   const finish = db.transaction(() => {
-    db.prepare("UPDATE bookings SET status = 'completed' WHERE id = ?").run(id);
+    const result = db.prepare("UPDATE bookings SET status = 'completed' WHERE id = ? AND driver_id = ? AND status = 'active'").run(id, req.user.id);
+    if (result.changes !== 1) throw new Error('Booking status changed. Reload your booking and try again.');
     db.prepare("UPDATE parking_sessions SET status = 'completed', check_out = ? WHERE booking_id = ?").run(new Date().toISOString(), id);
   });
-  finish.immediate();
+  try { finish.immediate(); }
+  catch (error) { return res.status(409).json({ ok: false, error: error.message }); }
   res.json({ ok: true, data: { bookingId: id, status: 'completed' } });
 });
 
@@ -170,6 +200,10 @@ router.post('/:id/extend', (req, res) => {
   const feeExtra = updatedPrice.serviceFee - booking.service_fee;
   const extend = db.transaction(() => {
     // Recheck inside the write transaction so an extension cannot claim the same last capacity twice.
+    const current = db.prepare("SELECT end_time, status FROM bookings WHERE id = ? AND driver_id = ?").get(id, req.user.id);
+    if (!current || !['confirmed', 'active'].includes(current.status) || current.end_time !== booking.end_time) throw new Error('Booking changed. Reload it before extending.');
+    const currentRemainingMs = Date.parse(current.end_time) - Date.now();
+    if (currentRemainingMs < 0 || currentRemainingMs > 30 * 60 * 1000) throw new Error('Extensions are available during the final 30 minutes of parking.');
     if (getRemainingCapacity(listing.id, booking.end_time, newEnd, db, id) < booking.vehicles_count) throw new Error('Capacity is not available for that extension.');
     db.prepare('UPDATE bookings SET end_time = ?, parking_fee = ?, service_fee = ?, total_amount = ? WHERE id = ?')
       .run(newEnd, updatedPrice.parkingFee, updatedPrice.serviceFee, updatedPrice.totalAmount, id);
@@ -181,26 +215,44 @@ router.post('/:id/extend', (req, res) => {
   res.json({ ok: true, data: { bookingId: id, end: newEnd, addedHours: hours, addedAmount: parkingExtra + feeExtra, totalAmount: updatedPrice.totalAmount } });
 });
 
-router.post('/:id/reviews', (req, res) => {
+function createReview(req, res, target) {
   const id = Number(req.params.id);
   const rating = Number(req.body.rating);
   const comment = String(req.body.comment || '').trim().slice(0, 1000);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ ok: false, error: 'Choose a rating from 1 to 5.' });
-  const booking = db.prepare("SELECT * FROM bookings WHERE id = ? AND driver_id = ? AND status = 'completed'").get(id, req.user.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(404).json({ ok: false, error: 'Completed booking not found.' });
+  const booking = db.prepare(`SELECT b.*, l.owner_id FROM bookings b JOIN listings l ON l.id = b.listing_id
+    WHERE b.id = ? AND b.status = 'completed'`).get(id);
   if (!booking) return res.status(404).json({ ok: false, error: 'Completed booking not found.' });
+  let targetListingId = null;
+  let targetUserId = null;
+  if (target === 'listing' && booking.driver_id === req.user.id) targetListingId = booking.listing_id;
+  else if (target === 'host' && booking.driver_id === req.user.id) targetUserId = booking.owner_id;
+  else if (target === 'driver' && booking.owner_id === req.user.id) targetUserId = booking.driver_id;
+  else return res.status(403).json({ ok: false, error: 'Only a participant in this completed booking can leave that review.' });
   const saveReview = db.transaction(() => {
-    db.prepare('INSERT INTO reviews (booking_id, reviewer_id, target_listing_id, rating, comment) VALUES (?, ?, ?, ?, ?)')
-      .run(id, req.user.id, booking.listing_id, rating, comment);
-    const summary = db.prepare('SELECT COUNT(*) AS count, AVG(rating) AS average FROM reviews WHERE target_listing_id = ?').get(booking.listing_id);
-    db.prepare('UPDATE listings SET rating_count = ?, rating_avg = ? WHERE id = ?')
-      .run(summary.count, summary.average, booking.listing_id);
+    db.prepare('INSERT INTO reviews (booking_id, reviewer_id, target_listing_id, target_user_id, rating, comment) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, req.user.id, targetListingId, targetUserId, rating, comment);
+    if (targetListingId !== null) {
+      const summary = db.prepare('SELECT COUNT(*) AS count, AVG(rating) AS average FROM reviews WHERE target_listing_id = ?').get(targetListingId);
+      db.prepare('UPDATE listings SET rating_count = ?, rating_avg = ? WHERE id = ?')
+        .run(summary.count, summary.average, targetListingId);
+    } else {
+      const summary = db.prepare('SELECT COUNT(*) AS count, AVG(rating) AS average FROM reviews WHERE target_user_id = ?').get(targetUserId);
+      db.prepare('UPDATE users SET rating_count = ?, rating_avg = ? WHERE id = ?')
+        .run(summary.count, summary.average, targetUserId);
+    }
   });
   try { saveReview.immediate(); }
   catch (error) {
     if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') return res.status(409).json({ ok: false, error: 'You already reviewed this booking.' });
     return res.status(500).json({ ok: false, error: 'Could not save your review.' });
   }
-  res.status(201).json({ ok: true, data: { bookingId: id, rating } });
-});
+  res.status(201).json({ ok: true, data: { bookingId: id, rating, target: targetListingId !== null ? 'listing' : target } });
+}
+
+router.post('/:id/reviews', (req, res) => createReview(req, res, 'listing'));
+router.post('/:id/host-review', (req, res) => createReview(req, res, 'host'));
+router.post('/:id/driver-review', (req, res) => createReview(req, res, 'driver'));
 
 module.exports = router;

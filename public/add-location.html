@@ -47,7 +47,19 @@
                 <label for="capacity">Vehicle capacity</label>
                 <input id="capacity" name="capacity" type="number" min="1" max="500" value="1" required />
               </div>
+              <div class="input-group">
+                <label for="surface">Parking surface</label>
+                <select id="surface" name="surface">
+                  <option value="paved">Paved</option><option value="concrete">Concrete</option><option value="gravel">Gravel</option><option value="grass">Grass</option><option value="other">Other</option>
+                </select>
+              </div>
             </div>
+            <fieldset class="choice-fieldset"><legend>Supported vehicles</legend><div class="amenities-grid">
+              <label class="checkbox-label"><input type="checkbox" name="vehicleType" value="car" checked /> Cars</label>
+              <label class="checkbox-label"><input type="checkbox" name="vehicleType" value="motorcycle" /> Motorcycles</label>
+              <label class="checkbox-label"><input type="checkbox" name="vehicleType" value="van" /> Vans</label>
+              <label class="checkbox-label"><input type="checkbox" name="vehicleType" value="truck" /> Trucks</label>
+            </div></fieldset>
           </section>
           <section class="form-section">
             <h2>Location</h2>
@@ -84,9 +96,32 @@
             <div class="amenities-grid">
               <label class="checkbox-label"><input type="checkbox" name="amenity" value="covered" /> Covered / indoor</label>
               <label class="checkbox-label"><input type="checkbox" name="amenity" value="cctv" /> CCTV security</label>
-              <label class="checkbox-label"><input type="checkbox" name="amenity" value="ev" /> EV charging</label>
               <label class="checkbox-label"><input type="checkbox" name="amenity" value="accessible" /> Accessible parking</label>
             </div>
+          </section>
+          <section class="form-section">
+            <h2>Availability and pricing</h2>
+            <p class="muted">Times use India Standard Time. Closed days are not bookable.</p>
+            <div class="weekly-hours" id="weekly-hours">
+              <div class="hours-row" data-weekday="1"><label class="checkbox-label"><input type="checkbox" checked /> Monday</label><input aria-label="Monday opens" type="time" value="05:00" /><input aria-label="Monday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="2"><label class="checkbox-label"><input type="checkbox" checked /> Tuesday</label><input aria-label="Tuesday opens" type="time" value="05:00" /><input aria-label="Tuesday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="3"><label class="checkbox-label"><input type="checkbox" checked /> Wednesday</label><input aria-label="Wednesday opens" type="time" value="05:00" /><input aria-label="Wednesday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="4"><label class="checkbox-label"><input type="checkbox" checked /> Thursday</label><input aria-label="Thursday opens" type="time" value="05:00" /><input aria-label="Thursday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="5"><label class="checkbox-label"><input type="checkbox" checked /> Friday</label><input aria-label="Friday opens" type="time" value="05:00" /><input aria-label="Friday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="6"><label class="checkbox-label"><input type="checkbox" checked /> Saturday</label><input aria-label="Saturday opens" type="time" value="05:00" /><input aria-label="Saturday closes" type="time" value="23:00" /></div>
+              <div class="hours-row" data-weekday="0"><label class="checkbox-label"><input type="checkbox" checked /> Sunday</label><input aria-label="Sunday opens" type="time" value="05:00" /><input aria-label="Sunday closes" type="time" value="23:00" /></div>
+            </div>
+            <div class="blackout-editor"><label for="blackout-date">Dates you will be closed</label><div class="blackout-input-row"><input id="blackout-date" type="date" /><button class="btn" id="add-blackout" type="button">Add date</button></div><div id="blackout-days" class="blackout-days" aria-live="polite"></div></div>
+            <div class="form-row">
+              <div class="input-group"><label for="daily-price">Daily price (optional, ₹)</label><input id="daily-price" name="daily-price" type="number" min="1" max="500000" placeholder="Use hourly pricing" /></div>
+              <div class="input-group"><label for="min-hours">Minimum booking (hours)</label><input id="min-hours" name="min-hours" type="number" min="1" max="168" value="1" required /></div>
+              <div class="input-group"><label for="max-hours">Maximum booking (hours)</label><input id="max-hours" name="max-hours" type="number" min="1" max="168" value="168" required /></div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h2>Parking rules and access</h2>
+            <div class="input-group"><label for="rules">Rules or restrictions</label><textarea id="rules" name="rules" maxlength="1000" placeholder="For example: keep the entrance clear."></textarea></div>
+            <div class="input-group"><label for="entry-instructions">Arrival instructions</label><textarea id="entry-instructions" name="entry-instructions" maxlength="1000" placeholder="How should drivers find and enter the space?"></textarea></div>
           </section>
           <section class="form-section">
             <h2>Photos</h2>

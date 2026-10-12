@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT,
   password_hash TEXT NOT NULL,
   roles TEXT NOT NULL DEFAULT '["driver"]',
+  rating_avg REAL NOT NULL DEFAULT 0,
+  rating_count INTEGER NOT NULL DEFAULT 0,
   verification_status TEXT NOT NULL DEFAULT 'unverified'
     CHECK (verification_status IN ('unverified', 'pending', 'verified', 'rejected')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -115,6 +117,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
   reviewer_id INTEGER NOT NULL REFERENCES users(id),
   target_listing_id INTEGER REFERENCES listings(id),
+  target_user_id INTEGER REFERENCES users(id),
   rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
   comment TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))

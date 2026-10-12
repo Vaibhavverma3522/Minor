@@ -16,7 +16,7 @@ npm run seed
 npm start
 ```
 
-Open <http://localhost:3000>. The SQLite database is created at `data/spott.db` on first run. `DATABASE_PATH` and `PORT` can be changed in `.env`. Set `SPOTT_JWT_SECRET` to a long random value before using the app beyond local development.
+Open <http://localhost:3000>. The SQLite database is created at `data/spott.db` on first run. `DATABASE_PATH`, `UPLOAD_DIRECTORY`, and `PORT` can be changed in `.env`. Set `SPOTT_JWT_SECRET` to a long random value before using the app beyond local development.
 
 ## Demo accounts
 
@@ -30,11 +30,11 @@ All seeded accounts use password `spott-demo-2026`.
 
 ## Main flows
 
-- **Drivers:** search by location, date, time, vehicle, distance, price, and covered parking; view a listing; get a quote; book; start/end parking; cancel eligible bookings; extend near the end; and review completed stays.
-- **Hosts:** enable host access, list a parking spot with a map pin, capacity, price, amenities, and photos, then view its moderation status on the dashboard.
+- **Drivers:** search by location, date, time, vehicle, distance, price, and covered parking; view a listing; get a quote; book; start/end parking; cancel eligible bookings; extend near the end; and review the parking spot and host after completion.
+- **Hosts:** enable host access, list a parking spot with a map pin, vehicle types, weekly hours, closed dates, capacity, hourly/daily pricing, parking rules, and photos; view bookings and listing status on the dashboard; and review drivers after completed stays.
 - **Admins:** sign in and review pending listings at `/admin.html`.
 
-Bookings are checked against host availability and remaining capacity in a SQLite write transaction. Availability uses `Asia/Kolkata` local time and supports blackout dates. Pricing rounds partial hours up and adds a 10% service fee.
+Bookings are checked against host availability, supported vehicle types, and remaining capacity in a SQLite write transaction. Hosts can configure weekly open days and times, pricing limits, access instructions, and parking rules. Availability uses `Asia/Kolkata` local time and supports blackout dates. Pricing rounds partial hours up; when a daily price is set, each full 24-hour block uses that rate and the remaining hours use the hourly rate. A 10% service fee is added.
 
 Payment is simulated for this MVP; no real payment is collected or transferred. Map tiles and geocoding use OpenStreetMap services.
 
@@ -43,6 +43,7 @@ Payment is simulated for this MVP; no real payment is collected or transferred. 
 - `npm start` — start the server
 - `npm run dev` — restart the server when backend files change
 - `npm run seed` — add or update demo accounts and insert missing Varanasi sample data; existing user listings are retained
+- `npm test` — run pricing unit tests and a marketplace API integration test using a temporary database and upload directory
 
 ## Project layout
 

@@ -72,8 +72,8 @@ async function runSearch(event) {
     if (query.length < 3) throw new Error('Enter a destination with at least 3 characters.');
     const place = await geocode(query);
     const start = toUtc(document.querySelector('#search-date').value, document.querySelector('#start-time').value);
-    const end = toUtc(document.querySelector('#search-date').value, document.querySelector('#end-time').value);
-    if (Date.parse(end) <= Date.parse(start)) throw new Error('End time must be after start time.');
+    let end = toUtc(document.querySelector('#search-date').value, document.querySelector('#end-time').value);
+    if (Date.parse(end) <= Date.parse(start)) end = new Date(Date.parse(end) + 24 * 60 * 60_000).toISOString();
     const searchParams = new URLSearchParams({
       lat: place.lat, lng: place.lng, start, end,
       vehicle: form.elements.vehicle.value,
@@ -83,7 +83,15 @@ async function runSearch(event) {
     if (form.elements.minPrice.value) searchParams.set('minPrice', form.elements.minPrice.value);
     if (form.elements.maxPrice.value) searchParams.set('maxPrice', form.elements.maxPrice.value);
     if (form.elements.covered.checked) searchParams.set('covered', 'true');
-    history.replaceState(null, '', `search.html?q=${encodeURIComponent(query)}&date=${form.elements.date.value}&from=${form.elements.from.value}&to=${form.elements.to.value}&vehicle=${form.elements.vehicle.value}&radius=${form.elements.radius.value}`);
+    const shareParams = new URLSearchParams({
+      q: query, date: form.elements.date.value, from: form.elements.from.value,
+      to: form.elements.to.value, vehicle: form.elements.vehicle.value,
+      radius: form.elements.radius.value, sort: form.elements.sort.value,
+    });
+    if (form.elements.minPrice.value) shareParams.set('minPrice', form.elements.minPrice.value);
+    if (form.elements.maxPrice.value) shareParams.set('maxPrice', form.elements.maxPrice.value);
+    if (form.elements.covered.checked) shareParams.set('covered', 'true');
+    history.replaceState(null, '', `search.html?${shareParams}`);
     const response = await fetch(`/api/listings/search?${searchParams}`);
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Search could not be completed.');

@@ -29,7 +29,12 @@ async function loadPending() {
   try {
     const response = await fetch('/api/admin/listings/pending');
     const result = await response.json();
-    if (!response.ok) throw new Error(response.status === 401 ? 'Sign in with an admin account to review listings.' : result.error);
+    if (response.status === 401) {
+      statusMessage.replaceChildren(document.createTextNode('Sign in with an admin account to review listings. '));
+      const link = document.createElement('a'); link.href = 'login.html?next=admin.html'; link.textContent = 'Log in'; statusMessage.append(link);
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'Could not load pending listings.');
     const listings = result.data.listings;
     statusMessage.textContent = listings.length ? `${listings.length} listing(s) need review.` : 'No pending listings.';
     for (const listing of listings) {

@@ -16,14 +16,14 @@
       <p id="listing-message" class="muted" role="status" aria-live="polite">Loading parking details…</p>
       <div class="listing-main">
         <article id="listing-details" class="card listing-details"></article>
-        <section class="card reviews-panel"><h2>Driver reviews</h2><div id="reviews"></div></section>
+        <section class="card reviews-panel"><h2>Community reviews</h2><div id="reviews"></div></section>
       </div>
       <aside class="card booking-panel">
         <h2>Book parking</h2>
         <form id="quote-form">
           <div class="input-group"><label for="booking-date">Date</label><input id="booking-date" type="date" required /></div>
           <div class="form-row"><div class="input-group"><label for="booking-start">From</label><input id="booking-start" type="time" required /></div><div class="input-group"><label for="booking-end">Until</label><input id="booking-end" type="time" required /></div></div>
-          <div class="input-group"><label for="vehicle-select">Vehicle</label><select id="vehicle-select"><option value="">No saved vehicle</option></select></div>
+          <div class="input-group"><label for="vehicle-select">Vehicle</label><select id="vehicle-select" required><option value="" disabled selected>Select a saved vehicle</option></select></div>
           <button class="btn btn-primary full-width" type="submit">Check price</button>
         </form>
         <details class="add-vehicle"><summary>Add a vehicle</summary>

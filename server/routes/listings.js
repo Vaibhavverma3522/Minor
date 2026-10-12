@@ -9,8 +9,13 @@ const { calculatePrice } = require('../services/pricing');
 const { getRemainingCapacity, isWithinOpenHours } = require('../services/availability');
 
 const router = express.Router();
+const projectRoot = path.resolve(__dirname, '..', '..');
+const uploadDirectory = process.env.UPLOAD_DIRECTORY
+  ? path.resolve(projectRoot, process.env.UPLOAD_DIRECTORY)
+  : path.join(projectRoot, 'uploads');
 const allowedTypes = new Set(['driveway', 'garage', 'commercial', 'open-plot', 'private-lot']);
-const allowedAmenities = new Set(['covered', 'cctv', 'ev', 'accessible']);
+const allowedAmenities = new Set(['covered', 'cctv', 'accessible']);
+const allowedVehicleTypes = new Set(['car', 'motorcycle', 'van', 'truck']);
 
 function distanceMeters(latA, lngA, latB, lngB) {
   const radians = (degrees) => degrees * Math.PI / 180;
@@ -94,6 +99,9 @@ router.post('/', authenticate, requireHost, (req, res) => {
   const pincode = String(req.body.pincode || '').trim();
   const capacity = Number(req.body.capacity);
   const hourlyPrice = Number(req.body.hourlyPrice);
+  const dailyPrice = req.body.dailyPrice === '' || req.body.dailyPrice === undefined || req.body.dailyPrice === null ? null : Number(req.body.dailyPrice);
+  const minHours = Number(req.body.minHours ?? 1);
+  const maxHours = Number(req.body.maxHours ?? 168);
   const lat = Number(req.body.lat);
   const lng = Number(req.body.lng);
   if (title.length < 3 || title.length > 100) return res.status(400).json({ ok: false, error: 'Spot title must be between 3 and 100 characters.' });
@@ -102,22 +110,56 @@ router.post('/', authenticate, requireHost, (req, res) => {
   if (!/^\d{5,6}$/.test(pincode)) return res.status(400).json({ ok: false, error: 'Enter a valid PIN code.' });
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) return res.status(400).json({ ok: false, error: 'Capacity must be from 1 to 500 vehicles.' });
   if (!Number.isInteger(hourlyPrice) || hourlyPrice < 1 || hourlyPrice > 50000) return res.status(400).json({ ok: false, error: 'Hourly price must be from ₹1 to ₹50,000.' });
+  if (dailyPrice !== null && (!Number.isInteger(dailyPrice) || dailyPrice < 1 || dailyPrice > 500000)) return res.status(400).json({ ok: false, error: 'Daily price must be from ₹1 to ₹5,00,000.' });
+  if (!Number.isInteger(minHours) || !Number.isInteger(maxHours) || minHours < 1 || maxHours > 168 || minHours > maxHours) return res.status(400).json({ ok: false, error: 'Booking duration must be between 1 and 168 hours, with the minimum no greater than the maximum.' });
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
     return res.status(400).json({ ok: false, error: 'Enter valid map coordinates for the parking location.' });
+  }
+  const vehicleTypes = Array.isArray(req.body.vehicleTypes) ? [...new Set(req.body.vehicleTypes)] : ['car'];
+  if (!vehicleTypes.length || vehicleTypes.some((type) => !allowedVehicleTypes.has(type))) return res.status(400).json({ ok: false, error: 'Choose at least one supported vehicle type.' });
+  const surface = String(req.body.surface || 'paved');
+  if (!['paved', 'concrete', 'gravel', 'grass', 'other'].includes(surface)) return res.status(400).json({ ok: false, error: 'Choose a valid parking surface.' });
+  const rules = String(req.body.rules || '').trim();
+  const entryInstructions = String(req.body.entryInstructions || '').trim();
+  if (rules.length > 1000 || entryInstructions.length > 1000) return res.status(400).json({ ok: false, error: 'Rules and arrival instructions must be 1,000 characters or fewer.' });
+  const availability = req.body.availability === undefined
+    ? Array.from({ length: 7 }, (_, weekday) => ({ weekday, startTime: '05:00', endTime: '23:00' }))
+    : req.body.availability;
+  if (!Array.isArray(availability) || !availability.length || availability.length > 7) return res.status(400).json({ ok: false, error: 'Set opening hours for at least one day.' });
+  const weekdays = new Set();
+  for (const window of availability) {
+    if (!window || typeof window !== 'object' || Array.isArray(window)) return res.status(400).json({ ok: false, error: 'One of the opening-hour entries is invalid.' });
+    const weekday = Number(window.weekday);
+    if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6 || weekdays.has(weekday)
+      || !/^([01]\d|2[0-3]):[0-5]\d$/.test(window.startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(window.endTime) || window.startTime >= window.endTime) {
+      return res.status(400).json({ ok: false, error: 'Each open day needs one valid opening and closing time.' });
+    }
+    weekdays.add(weekday);
+  }
+  const blackoutDates = req.body.blackoutDates ?? [];
+  if (!Array.isArray(blackoutDates) || blackoutDates.length > 60) return res.status(400).json({ ok: false, error: 'Choose no more than 60 closed dates.' });
+  const uniqueBlackouts = [...new Set(blackoutDates)];
+  if (uniqueBlackouts.some((date) => typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || !Number.isFinite(Date.parse(`${date}T00:00:00Z`))
+    || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date)) {
+    return res.status(400).json({ ok: false, error: 'One or more closed dates are invalid.' });
   }
   const amenities = Array.isArray(req.body.amenities) ? req.body.amenities.filter((item) => allowedAmenities.has(item)) : [];
   try {
     const createListing = db.transaction(() => {
       const result = db.prepare(`INSERT INTO listings
         (owner_id, title, property_type, description, address, city, pincode, lat, lng,
-         capacity, vehicle_types, hourly_price, min_hours, max_hours, covered, surface,
-         amenities, status, entry_instructions)
-        VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, '["car"]', ?, 1, 168, ?, 'paved', ?, 'pending', '')`)
-        .run(req.user.id, title, propertyType, address, city, pincode, lat, lng, capacity, hourlyPrice,
-          amenities.includes('covered') ? 1 : 0, JSON.stringify(amenities));
+         capacity, vehicle_types, hourly_price, daily_price, min_hours, max_hours, covered, surface,
+         amenities, rules, status, entry_instructions)
+        VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`)
+        .run(req.user.id, title, propertyType, address, city, pincode, lat, lng, capacity,
+          JSON.stringify(vehicleTypes), hourlyPrice, dailyPrice, minHours, maxHours,
+          amenities.includes('covered') ? 1 : 0, surface, JSON.stringify(amenities), rules, entryInstructions);
       const listingId = Number(result.lastInsertRowid);
       const addHours = db.prepare('INSERT INTO availability_rules (listing_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)');
-      for (let weekday = 0; weekday < 7; weekday += 1) addHours.run(listingId, weekday, '05:00', '23:00');
+      for (const window of availability) addHours.run(listingId, Number(window.weekday), window.startTime, window.endTime);
+      const addBlackout = db.prepare('INSERT INTO blackout_dates (listing_id, date) VALUES (?, ?)');
+      for (const date of uniqueBlackouts) addBlackout.run(listingId, date);
       return listingId;
     });
     const listingId = createListing();
@@ -131,7 +173,7 @@ router.post('/', authenticate, requireHost, (req, res) => {
 router.get('/:id', (req, res) => {
   const listingId = Number(req.params.id);
   if (!Number.isInteger(listingId) || listingId < 1) return res.status(404).json({ ok: false, error: 'Parking listing not found.' });
-  const listing = db.prepare("SELECT l.*, u.name AS host_name, u.verification_status AS host_verification FROM listings l JOIN users u ON u.id = l.owner_id WHERE l.id = ? AND l.status = 'approved'").get(listingId);
+  const listing = db.prepare("SELECT l.*, u.name AS host_name, u.verification_status AS host_verification, u.rating_avg AS host_rating_avg, u.rating_count AS host_rating_count FROM listings l JOIN users u ON u.id = l.owner_id WHERE l.id = ? AND l.status = 'approved'").get(listingId);
   if (!listing) return res.status(404).json({ ok: false, error: 'Parking listing not found.' });
   listing.amenities = JSON.parse(listing.amenities);
   listing.vehicle_types = JSON.parse(listing.vehicle_types);
@@ -139,6 +181,8 @@ router.get('/:id', (req, res) => {
   listing.photos = db.prepare('SELECT path FROM listing_photos WHERE listing_id = ?').all(listing.id).map((photo) => photo.path);
   listing.reviews = db.prepare(`SELECT r.rating, r.comment, r.created_at, u.name AS reviewer_name
     FROM reviews r JOIN users u ON u.id = r.reviewer_id WHERE r.target_listing_id = ? ORDER BY r.created_at DESC LIMIT 50`).all(listing.id);
+  listing.host_reviews = db.prepare(`SELECT r.rating, r.comment, r.created_at, u.name AS reviewer_name
+    FROM reviews r JOIN users u ON u.id = r.reviewer_id WHERE r.target_user_id = ? ORDER BY r.created_at DESC LIMIT 50`).all(listing.owner_id);
   res.json({ ok: true, data: { listing } });
 });
 
@@ -157,7 +201,7 @@ router.post('/:id/photos', authenticate, requireHost, (req, res, next) => {
   if (currentCount + files.length > 6) return res.status(400).json({ ok: false, error: `This listing can have at most 6 photos; ${6 - currentCount} slot(s) remain.` });
   const prepared = files.map((file) => ({ file, extension: imageExtension(file.buffer) }));
   if (prepared.some(({ extension }) => !extension)) return res.status(400).json({ ok: false, error: 'A photo file did not contain a supported image.' });
-  const directory = path.resolve(__dirname, '..', '..', 'uploads', String(listingId));
+  const directory = path.resolve(uploadDirectory, String(listingId));
   const saved = [];
   try {
     await fs.mkdir(directory, { recursive: true });
@@ -186,7 +230,10 @@ router.delete('/:id/photos/:photoId', authenticate, requireHost, async (req, res
     WHERE p.id = ? AND p.listing_id = ? AND l.owner_id = ?`).get(photoId, listingId, req.user.id);
   if (!photo) return res.status(404).json({ ok: false, error: 'Photo not found.' });
   db.prepare('DELETE FROM listing_photos WHERE id = ?').run(photoId);
-  const filePath = path.resolve(__dirname, '..', '..', photo.path.replace(/^\//, ''));
+  const publicPrefix = `/uploads/${listingId}/`;
+  const relativePhotoPath = photo.path.startsWith(publicPrefix) ? photo.path.slice(publicPrefix.length) : null;
+  if (!relativePhotoPath || path.basename(relativePhotoPath) !== relativePhotoPath) return res.status(500).json({ ok: false, error: 'Stored photo path is invalid.' });
+  const filePath = path.join(uploadDirectory, String(listingId), relativePhotoPath);
   await fs.rm(filePath, { force: true }).catch(() => {});
   res.json({ ok: true, data: { deleted: photoId } });
 });

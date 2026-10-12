@@ -18,5 +18,12 @@ const listingColumns = db.prepare('PRAGMA table_info(listings)').all().map((colu
 if (!listingColumns.includes('rejection_reason')) {
   db.exec("ALTER TABLE listings ADD COLUMN rejection_reason TEXT NOT NULL DEFAULT ''");
 }
+const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
+if (!userColumns.includes('rating_avg')) db.exec('ALTER TABLE users ADD COLUMN rating_avg REAL NOT NULL DEFAULT 0');
+if (!userColumns.includes('rating_count')) db.exec('ALTER TABLE users ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0');
+const reviewColumns = db.prepare('PRAGMA table_info(reviews)').all().map((column) => column.name);
+if (!reviewColumns.includes('target_user_id')) db.exec('ALTER TABLE reviews ADD COLUMN target_user_id INTEGER REFERENCES users(id)');
+db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_booking_reviewer_user
+  ON reviews(booking_id, reviewer_id, target_user_id) WHERE target_user_id IS NOT NULL`);
 
 module.exports = db;

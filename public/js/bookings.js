@@ -34,7 +34,12 @@ async function loadBookings() {
   try {
     const response = await fetch(`/api/bookings?scope=${scopeSelect.value}`);
     const result = await response.json();
-    if (!response.ok) throw new Error(response.status === 401 ? 'Log in to see your bookings.' : result.error);
+    if (response.status === 401) {
+      info.replaceChildren(document.createTextNode('Log in to see your bookings. '));
+      const link = document.createElement('a'); link.href = 'login.html?next=bookings.html'; link.textContent = 'Log in'; info.append(link);
+      list.replaceChildren(); return;
+    }
+    if (!response.ok) throw new Error(result.error || 'Could not load bookings.');
     allBookings = result.data.bookings;
     info.textContent = `${allBookings.length} booking(s)`;
     render();

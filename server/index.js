@@ -11,8 +11,11 @@ const vehicleRoutes = require('./routes/vehicles');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const publicDirectory = path.resolve(__dirname, '..', 'public');
-const uploadDirectory = path.resolve(__dirname, '..', 'uploads');
+const projectRoot = path.resolve(__dirname, '..');
+const publicDirectory = path.join(projectRoot, 'public');
+const uploadDirectory = process.env.UPLOAD_DIRECTORY
+  ? path.resolve(projectRoot, process.env.UPLOAD_DIRECTORY)
+  : path.join(projectRoot, 'uploads');
 fs.mkdirSync(uploadDirectory, { recursive: true });
 
 app.disable('x-powered-by');

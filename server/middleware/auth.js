@@ -12,7 +12,7 @@ function cookieValue(header, name) {
 function authenticate(req, res, next) {
   const userId = token.verify(cookieValue(req.headers.cookie, 'spott_session'));
   if (!userId) return res.status(401).json({ ok: false, error: 'Please log in to continue.' });
-  const user = db.prepare('SELECT id, name, email, phone, roles FROM users WHERE id = ?').get(userId);
+  const user = db.prepare('SELECT id, name, email, phone, roles, rating_avg, rating_count FROM users WHERE id = ?').get(userId);
   if (!user) return res.status(401).json({ ok: false, error: 'Please log in to continue.' });
   try { user.roles = JSON.parse(user.roles); } catch { user.roles = ['driver']; }
   req.user = user;

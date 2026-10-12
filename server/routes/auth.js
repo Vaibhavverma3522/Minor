@@ -4,7 +4,7 @@ const db = require('../db');
 const { authenticate, setSession, clearSession } = require('../middleware/auth');
 
 const router = express.Router();
-const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, phone: user.phone, roles: JSON.parse(user.roles) });
+const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, phone: user.phone, roles: JSON.parse(user.roles), rating_avg: Number(user.rating_avg) || 0, rating_count: Number(user.rating_count) || 0 });
 
 router.post('/register', async (req, res) => {
   const name = String(req.body.name || '').trim();
@@ -23,7 +23,7 @@ router.post('/register', async (req, res) => {
     const result = db.prepare('INSERT INTO users (name, email, phone, password_hash, roles) VALUES (?, ?, ?, ?, ?)')
       .run(name, email, phone, passwordHash, roles);
     setSession(res, Number(result.lastInsertRowid), true);
-    const user = db.prepare('SELECT id, name, email, phone, roles FROM users WHERE id = ?').get(Number(result.lastInsertRowid));
+    const user = db.prepare('SELECT id, name, email, phone, roles, rating_avg, rating_count FROM users WHERE id = ?').get(Number(result.lastInsertRowid));
     res.status(201).json({ ok: true, data: { user: publicUser(user) } });
   } catch (error) {
     if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') return res.status(409).json({ ok: false, error: 'An account with that email already exists.' });
@@ -34,7 +34,7 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const user = db.prepare('SELECT id, name, email, phone, password_hash, roles FROM users WHERE email = ?').get(email);
+  const user = db.prepare('SELECT id, name, email, phone, password_hash, roles, rating_avg, rating_count FROM users WHERE email = ?').get(email);
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     return res.status(401).json({ ok: false, error: 'Email or password is incorrect.' });
   }

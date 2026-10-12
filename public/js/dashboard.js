@@ -27,6 +27,17 @@ async function loadDashboard() {
       return;
     }
 
+    const summaryResponse = await fetch('/api/bookings/host-summary');
+    if (summaryResponse.ok) {
+      const { data } = await summaryResponse.json();
+      document.querySelector('#upcoming-bookings').textContent = data.upcoming_bookings || 0;
+      document.querySelector('#active-bookings').textContent = data.active_bookings || 0;
+      document.querySelector('#approved-spaces').textContent = data.approved_spaces || 0;
+      document.querySelector('#host-rating').textContent = `${Number(data.host_rating_avg).toFixed(1)} ★ (${data.host_rating_count} review${data.host_rating_count === 1 ? '' : 's'})`;
+      document.querySelector('#host-proceeds').textContent = `₹${data.recorded_proceeds || 0}`;
+      document.querySelector('#host-metrics').hidden = false;
+    }
+
     const response = await fetch('/api/listings/mine');
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not load your listings.');
@@ -53,6 +64,7 @@ async function loadDashboard() {
       addText(content, 'p', `Capacity: ${listing.capacity} · ₹${listing.hourly_price} per hour`);
       const statusLabel = listing.status === 'pending' ? 'Pending review' : listing.status[0].toUpperCase() + listing.status.slice(1);
       addText(content, 'span', statusLabel, `status-badge status-${listing.status}`);
+      if (listing.status === 'rejected' && listing.rejection_reason) addText(content, 'p', `Review feedback: ${listing.rejection_reason}`, 'muted');
       if (listing.status === 'approved') {
         const view = document.createElement('a');
         view.className = 'btn dashboard-view';

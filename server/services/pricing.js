@@ -12,10 +12,19 @@ function calculatePrice(listing, start, end) {
 
   const hourlyPrice = Number(listing.hourly_price ?? listing.hourlyPrice);
   if (!Number.isInteger(hourlyPrice) || hourlyPrice < 0) throw new Error('Listing hourly price is invalid.');
-  const parkingFee = Math.ceil(durationHours) * hourlyPrice;
+  const dailyPriceValue = listing.daily_price ?? listing.dailyPrice;
+  const dailyPrice = dailyPriceValue === null || dailyPriceValue === undefined ? null : Number(dailyPriceValue);
+  if (dailyPrice !== null && (!Number.isInteger(dailyPrice) || dailyPrice < 1)) throw new Error('Listing daily price is invalid.');
+  const billableHours = Math.ceil(durationHours);
+  const dailyBlocks = dailyPrice === null ? 0 : Math.floor(billableHours / 24);
+  const remainderHours = dailyPrice === null ? billableHours : billableHours % 24;
+  const parkingFee = (dailyBlocks * dailyPrice) + (remainderHours * hourlyPrice);
   const serviceFee = Math.round(parkingFee * 0.1);
   return {
     durationHours,
+    billableHours,
+    dailyBlocks,
+    hourlyRemainder: remainderHours,
     parkingFee,
     serviceFee,
     totalAmount: parkingFee + serviceFee,
