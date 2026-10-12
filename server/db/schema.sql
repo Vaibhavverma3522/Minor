@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT,
   password_hash TEXT NOT NULL,
   roles TEXT NOT NULL DEFAULT '["driver"]',
+  active_mode TEXT NOT NULL DEFAULT 'driver' CHECK (active_mode IN ('driver', 'host')),
   rating_avg REAL NOT NULL DEFAULT 0,
   rating_count INTEGER NOT NULL DEFAULT 0,
   verification_status TEXT NOT NULL DEFAULT 'unverified'

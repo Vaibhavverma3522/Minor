@@ -1,1 +1,140 @@
-.search-shell h1{font-size:clamp(2rem,5vw,3rem)}.search-filters{padding:1rem 1.2rem;margin-bottom:1rem}.search-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.8rem}.search-fields label:not(.checkbox-label){font-size:.82rem}.search-optional{margin-top:.8rem}.search-optional summary{cursor:pointer;color:var(--text-secondary);padding:.5rem 0}.filter-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.checkbox-label{display:flex;align-items:center;gap:.5rem}.checkbox-label input{width:auto}.filter-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.5rem}.map-list-layout{display:grid;grid-template-columns:minmax(320px, .85fr) minmax(0,1.15fr);gap:1rem;align-items:start}.results-list{display:grid;gap:.8rem;max-height:70vh;overflow:auto;padding-right:.25rem}.result-card{padding:1rem 1.15rem;transition:border-color .2s}.result-card:hover,.result-card:focus-within{border-color:#aaa}.result-card h2{font-size:1.1rem;margin:0 0 .3rem}.result-meta{display:flex;flex-wrap:wrap;gap:.35rem .8rem;color:var(--text-secondary);font-size:.9rem}.result-bottom{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.8rem}.result-price{font-size:1.2rem;font-weight:700}#map{height:70vh;min-height:420px;border:1px solid var(--border-color);border-radius:20px;overflow:hidden}.map-attribution{text-align:right;color:var(--text-secondary);font-size:.78rem}.map-attribution a{text-decoration:underline}.empty-state{padding:1.4rem}.loading-state{opacity:.7}.leaflet-popup-content-wrapper,.leaflet-popup-tip{color:#191919}@media(max-width:900px){.search-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.map-list-layout{grid-template-columns:1fr}.results-list{max-height:none;order:2}#map{height:48vh;min-height:300px;order:1}}@media(max-width:600px){.search-fields,.filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-actions{align-items:stretch;flex-direction:column}.filter-actions .btn{width:100%}}
+.search-shell h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+.search-filters {
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.search-fields {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.search-fields label:not(.checkbox-label) {
+  font-size: 0.82rem;
+}
+.search-optional {
+  margin-top: 0.8rem;
+}
+.search-optional summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 0.5rem 0;
+}
+.filter-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.checkbox-label input {
+  width: auto;
+}
+.filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.map-list-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
+  gap: 1rem;
+  align-items: start;
+}
+.results-list {
+  display: grid;
+  gap: 0.8rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+.result-card {
+  padding: 1rem 1.15rem;
+  transition: border-color 0.2s;
+}
+.result-card:hover,
+.result-card:focus-within {
+  border-color: #aaa;
+}
+.result-card h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.3rem;
+}
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.result-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+.result-price {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+#map {
+  height: 70vh;
+  min-height: 420px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.map-attribution {
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+.map-attribution a {
+  text-decoration: underline;
+}
+.empty-state {
+  padding: 1.4rem;
+}
+.loading-state {
+  opacity: 0.7;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  color: #191919;
+}
+@media (max-width: 900px) {
+  .search-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .map-list-layout {
+    grid-template-columns: 1fr;
+  }
+  .results-list {
+    max-height: none;
+    order: 2;
+  }
+  #map {
+    height: 48vh;
+    min-height: 300px;
+    order: 1;
+  }
+}
+@media (max-width: 600px) {
+  .search-fields,
+  .filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .filter-actions .btn {
+    width: 100%;
+  }
+}

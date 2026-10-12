@@ -40,6 +40,7 @@ h1, h2, h3, .brand-name { font-family: "Archivo Black", sans-serif; }
 .site-nav { margin-left:auto;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap; }
 .nav-link, .btn { display:inline-flex;align-items:center;justify-content:center;padding:.65rem 1.05rem;border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;transition:background .2s,border-color .2s,transform .2s; }
 .nav-link { border-color:transparent;color:var(--text-secondary);font-weight:500; }
+.site-nav .nav-link[hidden] { display:none; }
 .nav-link:hover, .btn:hover { background:#ffffff18;border-color:#ffffff42;transform:translateY(-1px); }
 .btn-primary { background:#fff;color:#121212;border-color:#fff;font-weight:700; }
 .btn-primary:hover { background:#ddd;border-color:#ddd; }

@@ -56,7 +56,7 @@ form.addEventListener('submit', async (event) => {
         if (destination.origin === location.origin && (allowedPage || allowedListing)) safeNext = destination.pathname + destination.search + destination.hash;
       } catch {}
     }
-    location.assign(safeNext || (result.data.user.roles.includes('host') ? 'dashboard.html' : 'index.html'));
+    location.assign(safeNext || (result.data.user.active_mode === 'host' ? 'dashboard.html' : 'index.html'));
   } catch (error) {
     message.textContent = error.message || 'Connection problem. Please try again.';
   } finally {

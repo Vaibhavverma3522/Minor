@@ -4,12 +4,102 @@
   margin: 2rem auto;
   max-width: 760px;
 }
-.dashboard-listing-photo { width:calc(100% + 2.8rem);max-width:none;height:190px;object-fit:cover;margin:-1.4rem -1.4rem 1rem;border-radius:23px 23px 0 0;border-bottom:1px solid var(--border-color); }
-.dashboard-view { margin-top:.8rem; }
+.dashboard-listing-photo {
+  width: calc(100% + 2.8rem);
+  max-width: none;
+  height: 190px;
+  object-fit: cover;
+  margin: -1.4rem -1.4rem 1rem;
+  border-radius: 23px 23px 0 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.dashboard-view {
+  margin-top: 0.8rem;
+}
 .placeholder-card h1 {
   font-size: clamp(2rem, 6vw, 3.5rem);
 }
-.dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1rem 0 2rem}.dashboard-heading h1{margin-bottom:.3rem}.listing-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem}.listing-card{padding:1.4rem}.listing-card h2{font-size:1.25rem;margin:.1rem 0 .5rem}.listing-card p{margin:.35rem 0}.status-badge{display:inline-block;margin-top:.5rem;padding:.28rem .8rem;border:1px solid var(--border-color);border-radius:999px;color:#f4c779;font-size:.82rem}.status-approved{color:#79d7b2}.status-rejected,.status-suspended{color:#ff9999}
-.admin-actions{display:flex;gap:.7rem;margin-top:1rem}.listing-card textarea{width:100%;min-height:4.5rem;margin-top:.5rem;padding:.7rem;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-input);color:var(--text-primary)}
-@media(max-width:640px){.dashboard-heading{align-items:flex-start;flex-direction:column}}
-.dashboard-actions{display:flex;gap:.6rem;flex-wrap:wrap}.host-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin:0 0 2rem}.host-metric{padding:1.1rem 1.3rem}.host-metric p{font-size:.85rem;margin:0 0 .45rem}.host-metric strong{font-size:1.65rem;font-family:"Archivo Black",sans-serif}
+.dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+.dashboard-heading h1 {
+  margin-bottom: 0.3rem;
+}
+.listing-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+.listing-card {
+  padding: 1.4rem;
+}
+.listing-card h2 {
+  font-size: 1.25rem;
+  margin: 0.1rem 0 0.5rem;
+}
+.listing-card p {
+  margin: 0.35rem 0;
+}
+.status-badge {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.28rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: #f4c779;
+  font-size: 0.82rem;
+}
+.status-approved {
+  color: #79d7b2;
+}
+.status-rejected,
+.status-suspended {
+  color: #ff9999;
+}
+.admin-actions {
+  display: flex;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.listing-card textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  margin-top: 0.5rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+}
+@media (max-width: 640px) {
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.dashboard-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.host-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin: 0 0 2rem;
+}
+.host-metric {
+  padding: 1.1rem 1.3rem;
+}
+.host-metric p {
+  font-size: 0.85rem;
+  margin: 0 0 0.45rem;
+}
+.host-metric strong {
+  font-size: 1.65rem;
+  font-family: "Archivo Black", sans-serif;
+}

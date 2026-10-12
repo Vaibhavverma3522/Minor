@@ -1,16 +1,43 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bookings | SPOTT</title>
-    <link rel="stylesheet" href="css/base.css" /><link rel="stylesheet" href="css/placeholder.css" />
-    <script defer src="js/layout.js"></script><script defer src="js/bookings.js"></script>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/placeholder.css" />
+    <script defer src="js/layout.js"></script>
+    <script defer src="js/bookings.js"></script>
   </head>
-  <body><main class="page-shell">
-    <section class="dashboard-heading"><div><h1>My Bookings</h1><p id="bookings-message" class="muted" role="status" aria-live="polite">Loading…</p></div>
-      <label class="booking-scope">Show <select id="booking-scope"><option value="driver">My parking</option><option value="host">Bookings at my listings</option></select></label>
-    </section>
-    <nav class="booking-tabs" aria-label="Booking status"><button class="btn active" data-tab="upcoming">Upcoming</button><button class="btn" data-tab="active">Active</button><button class="btn" data-tab="past">Past</button><button class="btn" data-tab="cancelled">Cancelled</button></nav>
-    <section id="booking-list" class="listing-results"></section>
-  </main></body>
+  <body>
+    <main class="page-shell">
+      <section class="dashboard-heading">
+        <div>
+          <h1>My Bookings</h1>
+          <p
+            id="bookings-message"
+            class="muted"
+            role="status"
+            aria-live="polite"
+          >
+            Loading…
+          </p>
+        </div>
+        <label class="booking-scope"
+          >Show
+          <select id="booking-scope">
+            <option value="driver">My parking</option>
+            <option value="host">Bookings at my listings</option>
+          </select></label
+        >
+      </section>
+      <nav class="booking-tabs" aria-label="Booking status">
+        <button class="btn active" data-tab="upcoming">Upcoming</button
+        ><button class="btn" data-tab="active">Active</button
+        ><button class="btn" data-tab="past">Past</button
+        ><button class="btn" data-tab="cancelled">Cancelled</button>
+      </nav>
+      <section id="booking-list" class="listing-results"></section>
+    </main>
+  </body>
 </html>
