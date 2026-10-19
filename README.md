@@ -22,11 +22,11 @@ Open <http://localhost:3000>. The SQLite database is created at `data/spott.db` 
 
 All seeded accounts use password `spott-demo-2026`.
 
-| Role | Email |
-| --- | --- |
-| Driver | `driver@spott.test` |
-| Host and driver | `host@spott.test` |
-| Admin | `admin@spott.test` |
+| Role            | Email               |
+| --------------- | ------------------- |
+| Driver          | `driver@spott.test` |
+| Host and driver | `host@spott.test`   |
+| Admin           | `admin@spott.test`  |
 
 ## Main flows
 

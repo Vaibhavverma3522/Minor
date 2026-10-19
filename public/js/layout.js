@@ -3,54 +3,60 @@ const footer = `<footer class="site-footer"><div class="footer-inner"><span>© $
 document.body.insertAdjacentHTML("afterbegin", nav);
 document.body.insertAdjacentHTML("beforeend", footer);
 
-const loginLink = document.querySelector('#login-link');
-const accountLink = document.querySelector('#account-link');
-const logoutLink = document.querySelector('#logout-link');
-const userModeToggle = document.querySelector('#user-mode-toggle');
-const hostLinks = [...document.querySelectorAll('[data-host-link]')];
+const loginLink = document.querySelector("#login-link");
+const accountLink = document.querySelector("#account-link");
+const logoutLink = document.querySelector("#logout-link");
+const userModeToggle = document.querySelector("#user-mode-toggle");
+const hostLinks = [...document.querySelectorAll("[data-host-link]")];
 
 function showMode(mode, isHost) {
-  hostLinks.forEach((link) => { link.hidden = !isHost || mode !== 'host'; });
-  userModeToggle.textContent = mode === 'host' ? 'Use consumer mode' : 'Use host mode';
-  userModeToggle.dataset.nextMode = mode === 'host' ? 'driver' : 'host';
+  hostLinks.forEach((link) => {
+    link.hidden = !isHost || mode !== "host";
+  });
+  userModeToggle.textContent =
+    mode === "host" ? "Use consumer mode" : "Use host mode";
+  userModeToggle.dataset.nextMode = mode === "host" ? "driver" : "host";
 }
 
-fetch('/api/auth/me').then(async (response) => {
-  if (!response.ok) return;
-  const { user } = (await response.json()).data;
-  loginLink.hidden = true;
-  accountLink.hidden = false;
-  accountLink.title = `Signed in as ${user.name}`;
-  logoutLink.hidden = false;
-  const isHost = user.roles.includes('host');
-  userModeToggle.hidden = !isHost;
-  showMode(user.active_mode || 'driver', isHost);
-}).catch(() => {});
+fetch("/api/auth/me")
+  .then(async (response) => {
+    if (!response.ok) return;
+    const { user } = (await response.json()).data;
+    loginLink.hidden = true;
+    accountLink.hidden = false;
+    accountLink.title = `Signed in as ${user.name}`;
+    logoutLink.hidden = false;
+    const isHost = user.roles.includes("host");
+    userModeToggle.hidden = !isHost;
+    showMode(user.active_mode || "driver", isHost);
+  })
+  .catch(() => {});
 
-userModeToggle.addEventListener('click', async () => {
+userModeToggle.addEventListener("click", async () => {
   const mode = userModeToggle.dataset.nextMode;
   userModeToggle.disabled = true;
   try {
-    const response = await fetch('/api/auth/mode', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const response = await fetch("/api/auth/mode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode }),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Could not switch modes.');
+    if (!response.ok)
+      throw new Error(result.error || "Could not switch modes.");
     showMode(mode, true);
-    location.assign(mode === 'host' ? 'dashboard.html' : 'search.html');
+    location.assign(mode === "host" ? "dashboard.html" : "search.html");
   } catch (error) {
     userModeToggle.disabled = false;
     userModeToggle.title = error.message;
   }
 });
-logoutLink.addEventListener('click', async () => {
+logoutLink.addEventListener("click", async () => {
   logoutLink.disabled = true;
   try {
-    const response = await fetch('/api/auth/logout', { method: 'POST' });
-    if (!response.ok) throw new Error('Could not log out. Please try again.');
-    location.assign('index.html');
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error("Could not log out. Please try again.");
+    location.assign("index.html");
   } catch (error) {
     logoutLink.disabled = false;
     logoutLink.title = error.message;
